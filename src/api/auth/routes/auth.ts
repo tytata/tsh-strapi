@@ -16,6 +16,12 @@ export default {
     },
     {
       method: "POST",
+      path: "/auth/converter/verify",
+      handler: "auth.verifyConverterAccess",
+      config: { auth: false },
+    },
+    {
+      method: "POST",
       path: "/auth/logout",
       handler: "auth.logout",
       config: { auth: false },

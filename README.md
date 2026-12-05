@@ -1,87 +1,82 @@
-# 🚀 Getting started with Strapi
+# CMS và dịch vụ danh tính Trường Sinh học
 
-Strapi comes with a full featured [Command Line Interface](https://docs.strapi.io/dev-docs/cli) (CLI) which lets you scaffold and manage your project in seconds.
+Dự án dùng Strapi 5 để quản lý nội dung, API và tài khoản. Trong kiến trúc đã
+duyệt, Strapi là nguồn chuẩn duy nhất cho danh tính và vai trò; converter
+Python kiểm tra quyền admin qua endpoint nội bộ của Strapi.
 
-### `develop`
+## Trạng thái tích hợp
 
-Start your Strapi application with autoReload enabled. [Learn more](https://docs.strapi.io/dev-docs/cli#strapi-develop)
+Đã triển khai một phần: đăng ký gán vai trò người dùng phía server, đăng nhập
+trả dữ liệu người dùng cho giao diện, endpoint xác minh quyền converter và
+thu hồi token khi đăng xuất. Cấu hình định tuyến Compose/Caddy hợp nhất, di
+trú dữ liệu và kiểm thử toàn hệ thống chưa hoàn tất. Không coi cấu hình
+Compose độc lập hiện có không phải cấu hình triển khai tích hợp cho môi trường
+vận hành thực tế.
 
-```
-npm run develop
-# or
+## Cấu hình
+
+Sao chép `.env.example` thành `.env` và thay toàn bộ giá trị mẫu bằng khóa bí mật
+riêng. `DATABASE_URL` phải trỏ tới PostgreSQL mà Strapi sử dụng; trong
+Compose hiện có, hostname cơ sở dữ liệu là `postgres`. Phần thông tin đăng
+nhập trong `DATABASE_URL` phải khớp `POSTGRES_USER`, `POSTGRES_PASSWORD` và
+`POSTGRES_DB`; mã hóa các ký tự đặc biệt theo quy tắc URL.
+
+Các biến quan trọng:
+
+- `APP_KEYS`, `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT` và
+  `JWT_SECRET`: khóa bí mật bắt buộc cho Strapi. Không dùng giá trị mẫu hoặc khóa bí mật
+  đã chia sẻ.
+- `DATABASE_URL`: kết nối PostgreSQL của Strapi.
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`: cấu hình PostgreSQL
+  trong Compose hiện có.
+- `CONVERTER_SERVICE_TOKEN`: bí mật trao đổi giữa các dịch vụ; phải khớp ở cấu hình
+  converter và chỉ được lưu phía máy chủ.
+- `API_KEY`: chỉ dành cho các tích hợp server-side cũ còn sử dụng middleware
+  tương ứng. Không nhúng giá trị này vào giao diện hoặc mã JavaScript.
+
+Không đưa `.env` vào Git, không in khóa bí mật vào nhật ký và không dùng lại
+các giá trị đã từng được chia sẻ. Các khóa bí mật đã lộ cần được thay trước
+khi triển khai.
+
+## Chạy và kiểm tra
+
+Cần Node.js trong khoảng phiên bản được khai báo ở `package.json`. Với môi
+trường có PostgreSQL và các biến `.env` hợp lệ:
+
+```bash
+yarn install
 yarn develop
 ```
 
-### `start`
+Strapi chạy ở `http://localhost:1337` theo cấu hình mặc định. Để kiểm tra
+build:
 
-Start your Strapi application with autoReload disabled. [Learn more](https://docs.strapi.io/dev-docs/cli#strapi-start)
-
-```
-npm run start
-# or
-yarn start
-```
-
-### `build`
-
-Build your admin panel. [Learn more](https://docs.strapi.io/dev-docs/cli#strapi-build)
-
-```
-npm run build
-# or
+```bash
 yarn build
 ```
 
-## ⚙️ Deployment
+Compose hiện có có thể kiểm tra cú pháp bằng:
 
-Strapi gives you many possible deployment options for your project including [Strapi Cloud](https://cloud.strapi.io). Browse the [deployment section of the documentation](https://docs.strapi.io/dev-docs/deployment) to find the best solution for your use case.
-
-```
-yarn strapi deploy
+```bash
+docker compose config --quiet
 ```
 
-## 📚 Learn more
+Compose này là cấu hình độc lập cũ, hiện mở cổng Strapi ra máy chủ; không
+dùng nó như cấu hình của hệ thống tích hợp hoặc đưa cổng nội bộ ra Internet.
+Không chạy launcher cũ để thay đổi định tuyến Caddy đang phục vụ thực tế.
 
-- [Resource center](https://strapi.io/resource-center) - Strapi resource center.
-- [Strapi documentation](https://docs.strapi.io) - Official Strapi documentation.
-- [Strapi tutorials](https://strapi.io/tutorials) - List of tutorials made by the core team and the community.
-- [Strapi blog](https://strapi.io/blog) - Official Strapi blog containing articles made by the Strapi team and the community.
-- [Changelog](https://strapi.io/changelog) - Find out about the Strapi product updates, new features and general improvements.
+## Hợp đồng với converter
 
-Feel free to check out the [Strapi GitHub repository](https://github.com/strapi/strapi). Your feedback and contributions are welcome!
+- Đăng ký công khai không cho phép người dùng tự chọn hoặc nâng vai trò.
+- Converter gửi token người dùng cùng bí mật trao đổi giữa các dịch vụ tới điểm cuối
+  `/api/auth/converter/verify`; Strapi xác minh token, trạng thái tài khoản,
+  phiên bản token và vai trò hiện tại.
+- Đăng xuất thu hồi token theo cơ chế phiên bản token. Người dùng cần đăng
+  nhập lại sau khi thay đổi cơ chế token.
+- Kiểm tra quyền ở giao diện không thay thế cho xác thực và phân quyền phía
+  server.
 
-## ✨ Community
+## Tài liệu liên quan
 
-- [Discord](https://discord.strapi.io) - Come chat with the Strapi community including the core team.
-- [Forum](https://forum.strapi.io/) - Place to discuss, ask questions and find answers, show your Strapi project and get feedback or just talk with other Community members.
-- [Awesome Strapi](https://github.com/strapi/awesome-strapi) - A curated list of awesome things related to Strapi.
-
----
-
-<sub>🤫 Psst! [Strapi is hiring](https://strapi.io/careers).</sub>
-
-## Build with postgres:14
-1. docker pull postgres:14
-
-2. docker run --name postgres-container  -e POSTGRES_PASSWORD=P@ssw0rd  -p 5432:5432  -v C:/pgdata:/var/lib/postgresql/data  -d postgres:14
-
-user/pass: postgres/P@ssw0rd
-
-hoctruongsinhhoc@gmail.com/P@ssw0rd
-
-   // "start": "strapi start",
-
-
-## build docker image:
-docker build -t <myusernamehub>my-strapi-app .
-ex: docker build -t tytata/tsh-strapi .
-docker push <myusernamehub>/tsh-strapi:latest
-ex: docker push tytata/tsh-strapi:latest
-
-
-   ### deploy by docker:
-   # 1. Copy file docker-compose-deploy.yml.dp and rename to docker-compose.yml to destination PC deploy
-   # 2. Copy file .env to destination PC deploy
-   # 3. run command lines:
-      - docker-compose pull: to pull images to docker on PC destination
-      - docker-compose up: to build docker image to container on PC destination.
+- Đặc tả kiến trúc tích hợp: `../web-tsh/SYSTEM_INTEGRATION_SPEC.md`.
+- Đặc tả ứng dụng converter: `../web-tsh/ENROLLMENT_WEB_SPEC.md`.

@@ -1,12 +1,11 @@
 import { factories } from "@strapi/strapi";
-import checkApiKeyMiddleware from "../../../middlewares/check-api-key"; // Đường dẫn đến middleware
+import { jwtCheck } from "../../../middlewares/jwt-check";
 
 export default factories.createCoreController(
   "api::tsh-lophoc.tsh-lophoc",
   ({ strapi }) => ({
     async find(ctx) {
-      // Áp dụng middleware kiểm tra API key
-      await checkApiKeyMiddleware(ctx, async () => {}); // ✅
+    await jwtCheck(ctx, async () => {});
 
       // Logic tìm kiếm dữ liệu
       const { active, meditationtype } = ctx.query;

@@ -69,6 +69,11 @@
       "type": "enumeration",
       "enum": ["user", "admin"]
     },
+    "tokenVersion": {
+      "type": "integer",
+      "default": 0,
+      "private": true
+    },
     "fullName": {
       "type": "string"
     },

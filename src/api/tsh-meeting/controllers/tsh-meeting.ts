@@ -2,18 +2,16 @@
 import { Context } from "koa";
 import { factories } from "@strapi/strapi";
 import checkApiKeyMiddleware from "../../../middlewares/check-api-key"; // Đường dẫn đến middleware
+import { jwtCheck } from "../../../middlewares/jwt-check";
 
 export default factories.createCoreController(
   "api::tsh-meeting.tsh-meeting",
   ({ strapi }) => ({
     async find(ctx: Context) {
-      // Áp dụng middleware kiểm tra API key
-
-      await checkApiKeyMiddleware(ctx, async () => { }); // ✅
+      await jwtCheck(ctx, async () => {});
 
       // Logic tìm kiếm dữ liệu
       const { active, meditationtype } = ctx.query;
-      console.log(`erssd:-- `, active, meditationtype);
       if (active !== undefined) {
         if (!ctx.query.filters || typeof ctx.query.filters !== "object") {
           ctx.query.filters = {};
@@ -27,9 +25,6 @@ export default factories.createCoreController(
       }
 
       const { data } = await super.find(ctx);
-      console.log(`erssdât: `, data);
-
-      console.log(`erssdât: `, data[data.length - 1]);
       return data[data.length - 1]; // Trả về item cuối cùng
     },
     // create

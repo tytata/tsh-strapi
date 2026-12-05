@@ -105,7 +105,9 @@ coverage
 # Strapi
 ############################
 
-#.env
+.env
+.env.*
+!.env.example
 #license.txt
 exports
 .strapi

@@ -38,38 +38,11 @@ interface TSHHome {
 export default factories.createCoreController('api::tsh-home.tsh-home', ({ strapi }) => ({
     // GET
     async find(ctx) {
-        // Load API key from .env
-        const expectedApiKey = process.env.API_KEY;
-
-        // Get API key from request header
-        const headers = ctx.request.header;
-        const apiKey = headers['x-api-key'];
-
-        // Validate the API key
-        if (!apiKey || apiKey !== expectedApiKey) {
-            return ctx.unauthorized('Invalid or missing API key');
-        }
-        // some logic here
         const { data, meta } = await super.find(ctx);
-        // some more logic
-        console.log('GET ALL');
         return { data, meta };
     },
     async findOne(ctx) {
         try {
-            // Load API key from .env
-            const expectedApiKey = process.env.API_KEY;
-
-            // Get API key from request header
-            const headers = ctx.request.header;
-            const apiKey = headers['x-api-key'];
-
-            // Validate the API key
-            if (!apiKey || apiKey !== expectedApiKey) {
-                return ctx.unauthorized('Invalid or missing API key');
-            }
-            // Optional: Log headers for debugging (avoid logging sensitive data in production)
-            console.log('Request Headers:', headers);
             const { id } = ctx.params; // Extract ID from the request parameters
             const queryParams = ctx.query; // Extract query parameters (e.g., populate)
 
@@ -118,7 +91,6 @@ export default factories.createCoreController('api::tsh-home.tsh-home', ({ strap
                 //     publishedAt: sanitizedhome.publishedAt,
                 // },
             };
-            console.log('get:::');
             return ctx.send({ status: 'success', data: customResponse });
         } catch (error) {
             console.error('Error in findOne controller:', error);

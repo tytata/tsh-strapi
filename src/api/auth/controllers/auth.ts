@@ -1,67 +1,8 @@
 import { Context } from "koa";
 import bcrypt from "bcryptjs";
 import jwt, { JwtPayload } from "jsonwebtoken";
+import { timingSafeEqual } from "crypto";
 export default {
-  // async register(ctx) {
-  //   try {
-  //     const {
-  //       fullName,
-  //       phoneNumber,
-  //       password,
-  //       address,
-  //       provinceCity,
-  //       country,
-  //       email,
-  //       dob,
-  //     } = ctx.request.body;
-
-  //     if (!phoneNumber || !password) {
-  //       return ctx.badRequest("Số điện thoại và mật khẩu là bắt buộc");
-  //     }
-
-  //     // Kiểm tra xem số điện thoại đã tồn tại chưa
-  //     const existingUser = await strapi.db
-  //       .query("plugin::users-permissions.user")
-  //       .findOne({
-  //         where: { phoneNumber },
-  //       });
-
-  //     if (existingUser) {
-  //       return ctx.badRequest("Số điện thoại đã được sử dụng");
-  //     }
-
-  //     // Mã hóa mật khẩu
-  //     const hashedPassword = await bcrypt.hash(password, 10);
-  //     const hashedPhoneNumber = await bcrypt.hash(phoneNumber, 10);
-  //     console.log(`password: ${password}`);
-  //     console.log(`password hashed:${hashedPassword}`);
-  //     console.log(`PhoneNumber hashed:${hashedPhoneNumber}`);
-  //     // Tạo người dùng mới
-  //     const newUser = await strapi
-  //       .plugin("users-permissions")
-  //       .service("user")
-  //       .add({
-  //         fullName,
-  //         phoneNumber,
-  //         password: hashedPassword,
-  //         password_restore: hashedPhoneNumber,
-  //         address,
-  //         provinceCity,
-  //         country,
-  //         email: email || "", // Nếu không có email thì để trống
-  //         dob,
-  //         username: phoneNumber,
-  //         confirmed: true,
-  //         provider: "local",
-  //       });
-
-  //     return ctx.created({ message: "Đăng ký thành công", user: newUser });
-  //   } catch (error) {
-  //     return ctx.internalServerError("Lỗi đăng ký" + { error });
-  //   }
-  // },
-
-  // Thêm role vào quá trình đăng ký
   async register(ctx) {
     try {
       const {
@@ -73,14 +14,17 @@ export default {
         country,
         email,
         dob,
-        roleName, // Lấy thêm thông tin role từ request
       } = ctx.request.body;
 
-      if (!phoneNumber || !password) {
+      if (
+        typeof phoneNumber !== "string" ||
+        typeof password !== "string" ||
+        !phoneNumber ||
+        !password
+      ) {
         return ctx.badRequest("Số điện thoại và mật khẩu là bắt buộc");
       }
 
-      // Kiểm tra xem số điện thoại đã tồn tại chưa
       const existingUser = await strapi.db
         .query("plugin::users-permissions.user")
         .findOne({
@@ -91,14 +35,8 @@ export default {
         return ctx.badRequest("Số điện thoại đã được sử dụng");
       }
 
-      // Mã hóa mật khẩu
       const hashedPassword = await bcrypt.hash(password, 10);
       const hashedPhoneNumber = await bcrypt.hash(phoneNumber, 10);
-
-      // Gán role mặc định là "user" nếu không có role
-      const userRole = roleName || "user"; // Thêm điều kiện gán role mặc định
-
-      // Tạo người dùng mới
       const newUser = await strapi
         .plugin("users-permissions")
         .service("user")
@@ -115,104 +53,53 @@ export default {
           username: phoneNumber,
           confirmed: true,
           provider: "local",
-          roleName: userRole, // Thêm role vào dữ liệu người dùng
+          roleName: "user",
         });
 
-      return ctx.created({ message: "Đăng ký thành công", user: newUser });
+      return ctx.created({
+        message: "Đăng ký thành công",
+        user: {
+          id: newUser.id,
+          fullName: newUser.fullName,
+          phoneNumber: newUser.phoneNumber,
+          email: newUser.email,
+          roleName: newUser.roleName,
+        },
+      });
     } catch (error) {
-      return ctx.internalServerError("Lỗi đăng ký" + error);
+      strapi.log.error("Đăng ký người dùng thất bại.");
+      return ctx.internalServerError("Không thể đăng ký người dùng.");
     }
   },
 
-  // async login(ctx) {
-  //   try {
-  //     const { phoneNumber, password } = ctx.request.body;
-
-  //     if (!phoneNumber || !password) {
-  //       return ctx.badRequest("Số điện thoại và mật khẩu là bắt buộc");
-  //     }
-
-  //     // Kiểm tra user có tồn tại không
-  //     const user = await strapi.db
-  //       .query("plugin::users-permissions.user")
-  //       .findOne({
-  //         where: { phoneNumber },
-  //       });
-
-  //     if (!user) {
-  //       return ctx.unauthorized("Số điện thoại không tồn tại");
-  //     }
-
-  //     // Kiểm tra mật khẩu
-  //     const passwordMatch = await bcrypt.compare(password, user.password);
-  //     console.log(`passwordMatch: ${passwordMatch}`);
-  //     console.log(
-  //       `password input: ${password}\n password in db:${user.password}`,
-  //     );
-  //     // Mã hóa mật khẩu
-  //     // const hashedPassword = await bcrypt.hash(password, 10);
-  //     // console.log(`password hashed: ${hashedPassword}`);
-
-  //     if (!passwordMatch) {
-  //       return ctx.unauthorized("Mật khẩu không đúng");
-  //     }
-
-  //     // Kiểm tra `JWT_SECRET`
-  //     const jwtSecret =
-  //       process.env.JWT_SECRET ||
-  //       strapi.config.get("plugin.users-permissions.jwtSecret");
-  //     if (!jwtSecret) {
-  //       return ctx.internalServerError("Thiếu JWT_SECRET");
-  //     }
-
-  //     // Tạo token JWT
-  //     const token = jwt.sign({ phoneNumber: user.phoneNumber }, jwtSecret, {
-  //       expiresIn: "7d",
-  //     });
-
-  //     return ctx.send({
-  //       message: "Đăng nhập thành công",
-  //       jwt: token,
-  //       user: {
-  //         id: user.id,
-  //         fullName: user.fullName,
-  //         phoneNumber: user.phoneNumber,
-  //         email: user.email,
-  //         role:user.role
-  //       },
-  //     });
-  //   } catch (error) {
-  //     console.error("Lỗi đăng nhập:", error);
-  //     return ctx.internalServerError(`Lỗi đăng nhập: ${error.message}`);
-  //   }
-  // },
-  // Cập nhật login để trả về role
   async login(ctx) {
     try {
       const { phoneNumber, password } = ctx.request.body;
 
-      if (!phoneNumber || !password) {
+      if (
+        typeof phoneNumber !== "string" ||
+        typeof password !== "string" ||
+        !phoneNumber ||
+        !password
+      ) {
         return ctx.badRequest("Số điện thoại và mật khẩu là bắt buộc");
       }
 
-      // Kiểm tra user có tồn tại không
       const user = await strapi.db
         .query("plugin::users-permissions.user")
         .findOne({
           where: { phoneNumber },
         });
 
-      if (!user) {
-        return ctx.unauthorized("Số điện thoại không tồn tại");
+      if (!user || user.blocked) {
+        return ctx.unauthorized("Số điện thoại hoặc mật khẩu không đúng");
       }
 
-      // Kiểm tra mật khẩu
       const passwordMatch = await bcrypt.compare(password, user.password);
       if (!passwordMatch) {
-        return ctx.unauthorized("Mật khẩu không đúng");
+        return ctx.unauthorized("Số điện thoại hoặc mật khẩu không đúng");
       }
 
-      // Kiểm tra `JWT_SECRET`
       const jwtSecret =
         process.env.JWT_SECRET ||
         strapi.config.get("plugin.users-permissions.jwtSecret");
@@ -220,12 +107,11 @@ export default {
         return ctx.internalServerError("Thiếu JWT_SECRET");
       }
 
-      // Tạo token JWT
       const token = jwt.sign(
         {
+          id: user.id,
           phoneNumber: user.phoneNumber,
-          fullName: user.fullName,
-          roleName: user.roleName,
+          tokenVersion: user.tokenVersion ?? 0,
         },
         jwtSecret,
         {
@@ -233,24 +119,128 @@ export default {
         },
       );
 
-      // Trả về dữ liệu người dùng và token
       return ctx.send({
         message: "Đăng nhập thành công",
         jwt: token,
-        // user: {
-        //   id: user.id,
-        //   fullName: user.fullName,
-        //   phoneNumber: user.phoneNumber,
-        //   email: user.email,
-        //   roleName: user.roleName, // Trả về role của người dùng
-        // },
+        user: {
+          id: user.id,
+          fullName: user.fullName,
+          phoneNumber: user.phoneNumber,
+          email: user.email,
+          roleName: user.roleName,
+        },
       });
     } catch (error) {
-      return ctx.internalServerError(`Lỗi đăng nhập: ${error.message}`);
+      strapi.log.error("Đăng nhập thất bại.");
+      return ctx.internalServerError("Không thể đăng nhập.");
     }
   },
 
+  async verifyConverterAccess(ctx: Context) {
+    const expectedServiceToken = process.env.CONVERTER_SERVICE_TOKEN;
+    const providedServiceToken = ctx.get("x-converter-service-token");
+    if (!expectedServiceToken) {
+      ctx.throw(503, "Xác minh dịch vụ chưa được cấu hình.");
+    }
+
+    const expected = Buffer.from(expectedServiceToken);
+    const provided = Buffer.from(providedServiceToken);
+    if (
+      expected.length !== provided.length ||
+      !timingSafeEqual(expected, provided)
+    ) {
+      return ctx.unauthorized("Dịch vụ không được phép.");
+    }
+
+    const authorization = ctx.get("authorization");
+    if (!authorization.startsWith("Bearer ")) {
+      return ctx.unauthorized("Thiếu token người dùng.");
+    }
+
+    const jwtSecret =
+      process.env.JWT_SECRET ||
+      strapi.config.get("plugin.users-permissions.jwtSecret");
+    if (!jwtSecret) {
+      return ctx.internalServerError("Thiếu JWT_SECRET.");
+    }
+
+    let decoded: JwtPayload;
+    try {
+      decoded = jwt.verify(
+        authorization.slice("Bearer ".length),
+        jwtSecret,
+      ) as JwtPayload;
+    } catch {
+      return ctx.unauthorized("Token người dùng không hợp lệ.");
+    }
+
+    if (typeof decoded.phoneNumber !== "string") {
+      return ctx.unauthorized("Token người dùng không hợp lệ.");
+    }
+
+    const user = await strapi.db
+      .query("plugin::users-permissions.user")
+      .findOne({ where: { phoneNumber: decoded.phoneNumber } });
+    if (!user || user.blocked) {
+      return ctx.unauthorized("Tài khoản không hợp lệ.");
+    }
+    if ((user.tokenVersion ?? 0) !== decoded.tokenVersion) {
+      return ctx.unauthorized("Token người dùng đã bị thu hồi.");
+    }
+    if (user.roleName !== "admin") {
+      return ctx.forbidden("Chỉ quản trị viên mới được sử dụng converter.");
+    }
+
+    return ctx.send({
+      authorized: true,
+      user: {
+        id: user.id,
+        roleName: user.roleName,
+      },
+    });
+  },
+
   async logout(ctx: Context) {
+    const authorization = ctx.get("authorization");
+    if (!authorization.startsWith("Bearer ")) {
+      return ctx.unauthorized("Thiếu token.");
+    }
+
+    const jwtSecret =
+      process.env.JWT_SECRET ||
+      strapi.config.get("plugin.users-permissions.jwtSecret");
+    if (!jwtSecret) {
+      return ctx.internalServerError("Thiếu JWT_SECRET.");
+    }
+
+    let decoded: JwtPayload;
+    try {
+      decoded = jwt.verify(
+        authorization.slice("Bearer ".length),
+        jwtSecret,
+      ) as JwtPayload;
+    } catch {
+      return ctx.unauthorized("Token không hợp lệ.");
+    }
+
+    if (typeof decoded.phoneNumber !== "string") {
+      return ctx.unauthorized("Token không hợp lệ.");
+    }
+
+    const user = await strapi.db
+      .query("plugin::users-permissions.user")
+      .findOne({ where: { phoneNumber: decoded.phoneNumber } });
+    if (!user || user.blocked) {
+      return ctx.unauthorized("Tài khoản không hợp lệ.");
+    }
+    if ((user.tokenVersion ?? 0) !== decoded.tokenVersion) {
+      return ctx.unauthorized("Token người dùng đã bị thu hồi.");
+    }
+
+    await strapi.db.query("plugin::users-permissions.user").update({
+      where: { id: user.id },
+      data: { tokenVersion: (user.tokenVersion ?? 0) + 1 },
+    });
     return ctx.send({ message: "Đăng xuất thành công" });
   },
   async protected(ctx: Context) {
@@ -301,6 +291,9 @@ async updateProfile(ctx: Context) {
 
     if (!user) {
       return ctx.notFound("User không tồn tại");
+    }
+    if ((user.tokenVersion ?? 0) !== decoded.tokenVersion) {
+      return ctx.unauthorized("Token người dùng đã bị thu hồi.");
     }
 
     if (newPassword) {
@@ -387,6 +380,9 @@ async updateProfile(ctx: Context) {
 
       if (!user) {
         return ctx.notFound("User không tồn tại");
+      }
+      if ((user.tokenVersion ?? 0) !== decoded.tokenVersion) {
+        return ctx.unauthorized("Token người dùng đã bị thu hồi.");
       }
 
       // Trả về thông tin người dùng cùng với role
