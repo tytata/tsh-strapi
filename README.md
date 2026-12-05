@@ -36,6 +36,10 @@ yarn build
 
 Strapi gives you many possible deployment options for your project including [Strapi Cloud](https://cloud.strapi.io). Browse the [deployment section of the documentation](https://docs.strapi.io/dev-docs/deployment) to find the best solution for your use case.
 
+```
+yarn strapi deploy
+```
+
 ## 📚 Learn more
 
 - [Resource center](https://strapi.io/resource-center) - Strapi resource center.
@@ -55,3 +59,29 @@ Feel free to check out the [Strapi GitHub repository](https://github.com/strapi/
 ---
 
 <sub>🤫 Psst! [Strapi is hiring](https://strapi.io/careers).</sub>
+
+## Build with postgres:14
+1. docker pull postgres:14
+
+2. docker run --name postgres-container  -e POSTGRES_PASSWORD=P@ssw0rd  -p 5432:5432  -v C:/pgdata:/var/lib/postgresql/data  -d postgres:14
+
+user/pass: postgres/P@ssw0rd
+
+hoctruongsinhhoc@gmail.com/P@ssw0rd
+
+   // "start": "strapi start",
+
+
+## build docker image:
+docker build -t <myusernamehub>my-strapi-app .
+ex: docker build -t tytata/tsh-strapi .
+docker push <myusernamehub>/tsh-strapi:latest
+ex: docker push tytata/tsh-strapi:latest
+
+
+   ### deploy by docker:
+   # 1. Copy file docker-compose-deploy.yml.dp and rename to docker-compose.yml to destination PC deploy
+   # 2. Copy file .env to destination PC deploy
+   # 3. run command lines:
+      - docker-compose pull: to pull images to docker on PC destination
+      - docker-compose up: to build docker image to container on PC destination.

@@ -1,0 +1,30 @@
+{
+  "kind": "collectionType",
+  "collectionName": "tsh_homes",
+  "info": {
+    "singularName": "tsh-home",
+    "pluralName": "tsh-homes",
+    "displayName": "tsh_home",
+    "description": ""
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "images": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images",
+        "files",
+        "videos",
+        "audios"
+      ]
+    }
+  }
+}
